@@ -1,0 +1,167 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+using namespace std;
+
+// struct buku
+struct Buku {
+    int id;
+    string judul;
+    string kategori;
+    double harga;
+    int stok;
+    int terjual;
+};
+
+// inline function
+inline double hitungTotal(double harga, int jumlah) {
+    return harga * jumlah;
+}
+
+// overloading tampil
+void tampil(Buku b) {
+    cout << b.id << " | " << b.judul << " | " << b.kategori
+         << " | " << b.harga << " | Stok: " << b.stok
+         << " | Terjual: " << b.terjual << endl;
+}
+
+void tampil(Buku b[], int n) {
+    for (int i = 0; i < n; i++) {
+        tampil(*(b + i)); // pointer arithmetic
+    }
+}
+
+// template cari max
+template <typename T>
+int cariMax(T arr[], int n) {
+    int idx = 0;
+    for (int i = 1; i < n; i++) {
+        if (*(arr + i) > *(arr + idx)) {
+            idx = i;
+        }
+    }
+    return idx;
+}
+
+// transaksi (default argument)
+void transaksi(Buku *b, int jumlah, double &total, int diskon = 0) {
+    if (b->stok >= jumlah) {
+        b->stok -= jumlah;
+        b->terjual += jumlah;
+
+        double hargaTotal = hitungTotal(b->harga, jumlah);
+        hargaTotal -= (hargaTotal * diskon / 100);
+
+        total += hargaTotal;
+
+        cout << "Transaksi berhasil! Total: " << hargaTotal << endl;
+    } else {
+        cout << "Stok tidak cukup!\n";
+    }
+}
+
+int main() {
+    // 🔥 SUDAH DIGANTI DI SINI
+    ifstream file("data_buku.txt");
+
+    // debug biar jelas
+    if (!file.is_open()) {
+        cout << "File tidak ditemukan!\n";
+        return 1;
+    } else {
+        cout << "File berhasil dibuka!\n";
+    }
+
+    Buku *data = new Buku[100];
+    int n = 0;
+    string line;
+
+    // baca file
+    while (getline(file, line)) {
+        stringstream ss(line);
+        string temp;
+
+        getline(ss, temp, ';');
+        (data + n)->id = stoi(temp);
+
+        getline(ss, (data + n)->judul, ';');
+        getline(ss, (data + n)->kategori, ';');
+
+        getline(ss, temp, ';');
+        (data + n)->harga = stod(temp);
+
+        getline(ss, temp, ';');
+        (data + n)->stok = stoi(temp);
+
+        (data + n)->terjual = 0;
+
+        n++;
+    }
+
+    file.close();
+
+    double totalPendapatan = 0;
+    int pilihan;
+
+    do {
+        cout << "\n=== MENU ===\n";
+        cout << "1. Tampilkan Buku\n";
+        cout << "2. Transaksi\n";
+        cout << "3. Total Pendapatan\n";
+        cout << "4. Buku Terlaris\n";
+        cout << "0. Keluar\n";
+        cout << "Pilih: ";
+        cin >> pilihan;
+
+        if (pilihan == 1) {
+            tampil(data, n);
+        }
+
+        else if (pilihan == 2) {
+            int id, jumlah;
+            cout << "Masukkan ID Buku: ";
+            cin >> id;
+            cout << "Jumlah: ";
+            cin >> jumlah;
+
+            bool ditemukan = false;
+
+            for (int i = 0; i < n; i++) {
+                if ((data + i)->id == id) {
+                    transaksi((data + i), jumlah, totalPendapatan);
+                    ditemukan = true;
+                    break;
+                }
+            }
+
+            if (!ditemukan) {
+                cout << "ID buku tidak ditemukan!\n";
+            }
+        }
+
+        else if (pilihan == 3) {
+            cout << "Total Pendapatan: " << totalPendapatan << endl;
+        }
+
+        else if (pilihan == 4) {
+            if (n == 0) {
+                cout << "Data kosong!\n";
+                continue;
+            }
+
+            int arr[100];
+            for (int i = 0; i < n; i++) {
+                arr[i] = (data + i)->terjual;
+            }
+
+            int idx = cariMax(arr, n);
+            cout << "Buku Terlaris:\n";
+            tampil(*(data + idx));
+        }
+
+    } while (pilihan != 0);
+
+    delete[] data;
+    return 0;
+}
